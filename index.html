@@ -2,7 +2,7 @@
 <html lang="az"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
-<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <meta name="google" content="notranslate">
 <script>
 /* Real telefonun zəng proqramı açılmasın: nömrə avto-tanıma və uzun basma menyusunu söndür */
@@ -5997,7 +5997,7 @@ function onData(n,d){
       break;
     case 'msg':
       if(typeof d.text!=='string')break;
-      addMsg(n,'them',d.text.slice(0,2000));
+      addMsg(n,'them',d.text.slice(0,2000));try{window.iosNotify&&window.iosNotify(n,d.text.slice(0,80))}catch(_){}
       if(S.view==='chat'&&S.cur===n)renderChat();
       else{S.unread[n]=(S.unread[n]||0)+1;toast(nameOf(n)+': '+d.text.slice(0,40))}
       refresh();
@@ -6111,7 +6111,7 @@ async function acceptRing(){
   S.active={num:r.num,name:r.name,dir:'in',stream,call:null,start:0,state:'connecting',muted:false};
   setBack();
   S.acceptTimer=setTimeout(()=>{if(S.active&&!S.active.start)endCall(true)},25000);
-  openSkype();go('active');
+  go('active');
 }
 function onCall(call){
   const n=String(call.peer||'').replace(/^sk/,''),a=S.active;
@@ -6448,6 +6448,196 @@ window.skypeDial=function(raw){const n=normNum(raw);if(!n)return false;phoneCall
 (function(){const st=document.createElement('style');st.textContent='#dsp:empty::before{content:attr(data-me);font-size:calc(17*var(--u,1));opacity:.65}';document.head.appendChild(st);
 setInterval(()=>{const d=document.getElementById('dsp');if(d&&S.me)d.dataset.me='Sənin nömrən: '+fmt(S.me.num)},1500)})();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+const __ios=()=>{/* ===== iOS 5 style call screens + message banner (state-driven, Phone app stays "real") ===== */
+(function(){
+const U='var(--u,1)',u=n=>'calc('+n+'*'+U+')';
+const st=document.createElement('style');
+st.textContent=`
+#ioscall{position:absolute;inset:0;z-index:65;display:none;flex-direction:column;overflow:hidden;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#ioscall.on{display:flex}
+#lcd.ov #ioscall{padding-top:${u(20)}}
+#ioscall .bg{position:absolute;inset:0;background-size:cover!important;background-position:center top!important;z-index:0}
+#ioscall.call .bg{filter:blur(${u(5)}) brightness(.8);transform:scale(1.08)}
+#ioscall>*:not(.bg){position:relative;z-index:1}
+#ioscall .hd{display:block!important;height:auto!important;min-height:0!important;flex:none;text-align:center;padding:${u(12)} ${u(8)} ${u(10)};background:linear-gradient(rgba(70,78,88,.78),rgba(18,22,28,.86) 55%,rgba(8,10,14,.9));border-bottom:1px solid rgba(0,0,0,.8);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 ${u(2)} ${u(6)} rgba(0,0,0,.5)}
+#ioscall .nm{display:block;width:100%;font-size:${u(34)};font-weight:bold;line-height:${u(40)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 ${u(1)} ${u(2)} rgba(0,0,0,.8)}
+#ioscall .sb2{display:block;width:100%;font-size:${u(18)};line-height:${u(24)};color:#e3e6ea;text-shadow:0 ${u(1)} ${u(2)} rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+#ioscall.in .hd{padding-bottom:${u(8)}}
+#ioscall.in .nm{font-size:${u(38)}}
+#ioscall.in .sb2{font-size:${u(20)};color:#d4d7dc}
+#ioscall .mid{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#ioscall .grid{width:${u(268)};display:grid;grid-template-columns:repeat(3,1fr);border-radius:${u(10)};border:1px solid rgba(0,0,0,.75);background:linear-gradient(rgba(60,66,74,.82),rgba(14,18,24,.9));box-shadow:0 0 0 1px rgba(255,255,255,.18),0 ${u(3)} ${u(10)} rgba(0,0,0,.6);overflow:hidden}
+#ioscall .gb{height:${u(76)};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${u(5)};font-size:${u(12)};font-weight:bold;color:#fff;border:0;border-right:1px solid rgba(0,0,0,.7);border-bottom:1px solid rgba(0,0,0,.7);background:transparent;font-family:inherit;padding:0;text-shadow:0 -1px rgba(0,0,0,.6)}
+#ioscall .gb:nth-child(3n){border-right:0}#ioscall .gb:nth-child(n+4){border-bottom:0}
+#ioscall .gb svg{width:${u(34)};height:${u(34)};fill:#fff}
+#ioscall .gb.dim{opacity:.35}
+#ioscall .gb.on{background:linear-gradient(#fdfdfd,#b9bdc4);color:#222;text-shadow:none}#ioscall .gb.on svg{fill:#222}
+#ioscall .gb:active:not(.dim){filter:brightness(.7)}
+#ioscall .kpv{width:${u(248)};display:none;flex-direction:column;align-items:center;gap:${u(8)}}
+#ioscall.kp .grid{display:none}#ioscall.kp .kpv{display:flex}
+#ioscall .kpd{height:${u(34)};font-size:${u(30)};letter-spacing:${u(1)};text-shadow:0 1px 2px #000;max-width:100%;overflow:hidden;white-space:nowrap}
+#ioscall .kpg{display:grid;grid-template-columns:repeat(3,${u(74)});gap:${u(7)}}
+#ioscall .kk{height:${u(48)};border-radius:${u(9)};border:1px solid rgba(0,0,0,.8);background:linear-gradient(rgba(96,102,112,.9),rgba(30,34,42,.92));color:#fff;font:bold ${u(26)}/1 Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:0}
+#ioscall .kk:active{filter:brightness(1.6)}
+#ioscall .kh{font:bold ${u(15)} Helvetica;color:#fff;border:1px solid rgba(0,0,0,.8);border-radius:${u(7)};background:linear-gradient(rgba(96,102,112,.9),rgba(30,34,42,.92));padding:${u(5)} ${u(22)}}
+#ioscall .bar{flex:none;padding:${u(12)} ${u(14)} ${u(16)};background:linear-gradient(rgba(10,12,16,.7),rgba(0,0,0,.92));border-top:1px solid rgba(255,255,255,.12);display:flex;gap:${u(12)}}
+#ioscall .gl{flex:1;height:${u(50)};border-radius:${u(9)};border:1px solid rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;gap:${u(8)};color:#fff;font:bold ${u(21)} Helvetica,Arial,sans-serif;text-shadow:0 -1px rgba(0,0,0,.55);padding:0;box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 ${u(1)} ${u(3)} rgba(0,0,0,.7);position:relative;overflow:hidden}
+#ioscall .gl::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.1));pointer-events:none}
+#ioscall .gl.rd{background:linear-gradient(#e46c64,#cc2a22 50%,#a8130d 51%,#c3261d)}
+#ioscall .gl.gn{background:linear-gradient(#7fdc6c,#33b625 50%,#0f9a05 51%,#27b01a)}
+#ioscall .gl svg{width:${u(30)};height:${u(30)};fill:#fff;position:relative}
+#ioscall .gl span{position:relative}
+#ioscall .gl:active{filter:brightness(.75)}#ioscall .gl:disabled{opacity:.6}
+#ioscall .hp{transform:rotate(135deg)}
+#ioscall.in .mid{display:block}#ioscall.in .grid,#ioscall.in .kpv{display:none!important}
+#ioscall.call .bar{padding:${u(10)} ${u(12)} ${u(14)}}
+#iosbn{position:absolute;left:0;right:0;top:0;z-index:66;display:flex;align-items:center;gap:${u(8)};padding:${u(5)} ${u(8)};background:linear-gradient(rgba(60,64,72,.94),rgba(8,10,14,.96));border-bottom:1px solid #000;box-shadow:0 ${u(2)} ${u(8)} rgba(0,0,0,.6);transform:translateY(-110%);transition:transform .35s;color:#fff;font-family:Helvetica,Arial,sans-serif}
+#lcd.ov #iosbn{padding-top:${u(25)}}
+#iosbn.on{transform:none}
+#iosbn img,#lock .ln img{width:${u(30)};height:${u(30)};border-radius:${u(7)};flex:none}
+#iosbn b,#lock .ln b{display:block;font-size:${u(14)};line-height:${u(17)}}
+#iosbn span,#lock .ln span{display:block;font-size:${u(13)};line-height:${u(16)};color:#e5e8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#iosbn div,#lock .ln div{min-width:0;flex:1;text-shadow:0 -1px #000}
+#lock .ln{margin:${u(14)} ${u(12)} 0;padding:${u(8)} ${u(10)};display:flex;align-items:center;gap:${u(10)};border-radius:${u(7)};border:1px solid rgba(255,255,255,.2);background:linear-gradient(rgba(70,76,86,.78),rgba(8,10,14,.9) 50%,rgba(0,0,0,.92));box-shadow:0 ${u(2)} ${u(8)} rgba(0,0,0,.7);color:#fff}
+`;
+document.head.appendChild(st);
+
+const st2=document.createElement('style');
+st2.textContent=`
+#ioscall .bg{filter:none!important;transform:none!important}
+#ioscall .hd{background:linear-gradient(rgba(62,68,74,.88),rgba(22,26,29,.92) 55%,rgba(10,12,14,.94))!important;padding:${u(10)} ${u(8)} ${u(9)}!important;box-shadow:0 1px 0 rgba(255,255,255,.1) inset!important}
+#ioscall .nm{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif!important;font-weight:normal!important;font-size:${u(35)}!important;line-height:${u(42)}!important;text-shadow:none!important;letter-spacing:0}
+#ioscall.in .nm{font-size:${u(35)}!important}
+#ioscall .sb2{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif!important;font-weight:normal!important;font-size:${u(19)}!important;line-height:${u(24)}!important;color:#fff!important;text-shadow:none!important}
+#ioscall.in .sb2{font-size:${u(18)}!important}
+#ioscall .grid{background:linear-gradient(rgba(96,100,108,.92),rgba(52,55,62,.94) 48%,rgba(36,38,44,.95) 52%,rgba(48,50,56,.95))!important;border-radius:${u(9)}!important;border:1px solid rgba(0,0,0,.6)!important;width:${u(290)}!important}
+#ioscall .gb{height:${u(80)}!important;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:${u(13)}!important;border-color:rgba(20,20,24,.75)!important}
+#ioscall .gb.dim{opacity:1!important}
+#ioscall .gb.on{background:linear-gradient(#59b2ff,#1c7bf0 50%,#0a58cf 51%,#1f7ff2)!important;color:#fff!important;text-shadow:0 -1px rgba(0,0,0,.4)!important}
+#ioscall .gb.on svg{fill:#fff!important}
+#ioscall .gb svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#ioscall .bar{background:linear-gradient(#3c3f43,#0c0d0f 22%,#000)!important;border-top:1px solid rgba(255,255,255,.18)!important}
+#ioscall.call .bar{padding:${u(11)} ${u(10)} ${u(14)}!important}
+#ioscall.call .gl{height:${u(54)}!important;font-size:${u(28)}!important;border-radius:${u(8)}!important}
+#ioscall.call .gl svg{width:${u(34)}!important;height:${u(34)}!important}
+#ioscall.in .bar{padding:${u(12)} ${u(12)} ${u(14)}!important;gap:${u(12)}!important}
+#ioscall.in .gl{height:${u(42)}!important;font-size:${u(16)}!important;border-radius:${u(7)}!important;gap:${u(5)}!important}
+#ioscall.in .gl svg{width:${u(22)}!important;height:${u(22)}!important}
+#ioscall .gl.rd{background:linear-gradient(#f4829b,#d6355d 48%,#b3123f 52%,#c91f4c)!important}
+#ioscall.call .gl.rd{background:linear-gradient(#f06a5e,#d92e22 48%,#b3140a 52%,#c8281d)!important}
+#ioscall .gl.gn{background:linear-gradient(#8ff09a,#3dd45a 48%,#12ad33 52%,#21c443)!important}
+`;
+document.head.appendChild(st2);
+
+const st3=document.createElement('style');
+st3.textContent=`
+#ioscall .mid{align-items:flex-start!important;padding-top:${u(24)}}
+#ioscall .grid{width:${u(256)}!important;border-radius:${u(10)}!important;background:linear-gradient(#5b5e69,#42454f 50%,#33353e 51%,#3b3d47)!important;border:1px solid rgba(0,0,0,.7)!important;box-shadow:0 ${u(2)} ${u(7)} rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.12) inset!important}
+#ioscall .gb{height:${u(96)}!important;gap:${u(9)}!important;font-size:${u(11)}!important;font-weight:bold!important;border-right:1px solid rgba(0,0,0,.6)!important;border-bottom:1px solid rgba(0,0,0,.6)!important;box-shadow:1px 0 0 rgba(255,255,255,.07) inset;text-shadow:0 -1px 0 rgba(0,0,0,.85)!important}
+#ioscall .gb:nth-child(3n){border-right:0!important}#ioscall .gb:nth-child(n+4){border-bottom:0!important}
+#ioscall .gb svg{width:${u(42)}!important;height:${u(42)}!important;filter:drop-shadow(0 -1px 0 rgba(0,0,0,.7))!important}
+#ioscall .gb.on{background:linear-gradient(#3a9bff,#1678f2 50%,#0f69e6 51%,#1a7cf4)!important;text-shadow:0 -1px 0 rgba(0,0,0,.45)!important}
+#ioscall .kpv{padding-top:0}
+`;
+document.head.appendChild(st3);
+
+const scr=document.getElementById('scr');
+const el=document.createElement('div');el.id='ioscall';
+const ICO={
+ mute:'<svg viewBox="0 0 40 40"><rect x="14" y="2" width="12" height="21" rx="6"/><path d="M8.5 17v2.5a11.5 11.5 0 0 0 23 0V17" fill="none" stroke="#fff" stroke-width="3"/><path d="M20 31v5M13 36.5h14" stroke="#fff" stroke-width="3" fill="none"/><path d="M5 5L35 35" stroke="#1d1f26" stroke-width="7" stroke-linecap="round" opacity=".85"/><path d="M5 5L35 35" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>',
+ keypad:'<svg viewBox="0 0 40 40">'+[3,15.5,28].map(y=>[3,15.5,28].map(x=>'<rect x="'+x+'" y="'+y+'" width="9" height="9" rx="2"/>').join('')).join('')+'</svg>',
+ speaker:'<svg viewBox="0 0 40 40"><path d="M2 14.5h8L21 6v28l-11-8.5H2z"/><path d="M25.5 14a8 8 0 0 1 0 12M29.5 10a14 14 0 0 1 0 20M33.5 6a20 20 0 0 1 0 28" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>',
+ add:'<svg viewBox="0 0 40 40"><path d="M15.5 3h9v12.5H37v9H24.5V37h-9V24.5H3v-9h12.5z"/></svg>',
+ face:'<svg viewBox="0 0 40 40"><rect x="1" y="9" width="27" height="22" rx="4.5"/><path d="M30 17.5l9-6v17l-9-6z"/><text x="14.5" y="26.5" text-anchor="middle" font-family="Helvetica,Arial" font-weight="bold" font-size="17" fill="#454852">?</text></svg>',
+ cont:'<svg viewBox="0 0 40 40"><circle cx="20" cy="11" r="8.5"/><path d="M3 38c0-10 7-15 17-15s17 5 17 15z"/></svg>',
+ phone:'<svg viewBox="0 0 32 32"><path d="M7.2 3.5c-1 .3-3.6 2.2-3.7 4.6C3.3 15 9 22 14 25.9c3.6 2.8 9.4 4.4 12.7 2.6 1.6-.9 2.7-2.4 2.8-3.4.1-.7-.2-1.2-.8-1.7l-4.3-3.1c-.9-.6-1.7-.5-2.4.1l-1.8 1.6c-.5.4-1 .4-1.6.1-2.7-1.6-5.5-4.6-6.7-7.2-.3-.6-.2-1.1.2-1.6l1.5-1.8c.6-.7.6-1.5.1-2.4L9 4.3c-.5-.7-1-1-1.8-.8z"/></svg>'
+};
+const gb=(k,l,cls)=>'<button class="gb '+(cls||'')+'" data-k="'+k+'">'+ICO[k==='mute'?'mute':k==='keypad'?'keypad':k==='speaker'?'speaker':k==='add'?'add':k==='face'?'face':'cont']+'<span>'+l+'</span></button>';
+el.innerHTML='<div class="bg"></div><div class="hd"><div class="nm"></div><div class="sb2"></div></div>'+
+'<div class="mid"><div class="grid">'+gb('mute','mute')+gb('keypad','keypad')+gb('speaker','speaker')+gb('add','add call')+gb('face','FaceTime')+gb('cont','contacts')+'</div>'+
+'<div class="kpv"><div class="kpd"></div><div class="kpg">'+['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>'<button class="kk" data-d="'+k+'">'+k+'</button>').join('')+'</div><button class="kh" data-k="hide">Hide</button></div></div>'+
+'<div class="bar"></div>';
+scr.appendChild(el);
+const $e=s=>el.querySelector(s),bar=$e('.bar');
+let mode='',kp=false,spk=false,digits='',pend=null,endedAt=0,endTxt='',lastSeen=0,sig='';
+const mmss2=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function setBar(m){
+  if(m==='in')bar.innerHTML='<button class="gl rd" data-b="decline"><svg class="hp" viewBox="0 0 32 32">'+ICO.phone.slice(ICO.phone.indexOf('<path'),-6)+'</svg><span>Decline</span></button><button class="gl gn" data-b="answer"><svg viewBox="0 0 32 32">'+ICO.phone.slice(ICO.phone.indexOf('<path'),-6)+'</svg><span>Answer</span></button>';
+  else bar.innerHTML='<button class="gl rd" data-b="end"><svg class="hp" viewBox="0 0 32 32">'+ICO.phone.slice(ICO.phone.indexOf('<path'),-6)+'</svg><span>End</span></button>';
+}
+function hide(){el.classList.remove('on','in','call','kp');mode='';kp=false;digits='';pend=null;endedAt=0;sig=''}
+function render(){
+  let m='',name='',sub='',dis=false,muted=false;
+  const a=S.active,o=S.out,r=S.ring;
+  if(r){m='in';name=r.name;sub=(name===fmt(r.num))?'mobile':fmt(r.num);endedAt=0}
+  else if(a){m='call';name=a.name;sub=a.start?mmss2(Math.floor((Date.now()-a.start)/1000)):'connecting…';muted=!!a.muted;pend=null;endedAt=0;endTxt='Call Ended'}
+  else if(o){m='call';name=o.name;sub='calling mobile…';pend=null;endedAt=0;endTxt='Call Ended'}
+  else if(endedAt&&Date.now()-endedAt<1300){m='call';name=el.dataset.nm||'';sub=endTxt;dis=true}
+  else if(pend){
+    const tx=toastEl&&toastEl.classList.contains('on')?toastEl.textContent:'';
+    if(tx){m='call';name=pend.name;sub=tx;dis=true;if(!pend.fail)pend.fail=Date.now();if(Date.now()-pend.fail>2300){hide();return}}
+    else if(Date.now()-pend.t>15000){hide();return}
+    else{m='call';name=pend.name;sub='calling mobile…'}
+  }
+  else{if(el.classList.contains('on'))hide();return}
+  if(name)el.dataset.nm=name;
+  if(sig!==m){sig=m;setBar(m);const lk=document.getElementById('lock');el.querySelector('.bg').style.background=(lk&&lk.style.background)||'#223'}
+  el.classList.add('on');el.classList.toggle('in',m==='in');el.classList.toggle('call',m==='call');el.classList.toggle('kp',m==='call'&&kp);
+  $e('.nm').textContent=name;{const nn=$e('.nm');if(name.replace(/\u200B/g,'').length>15)nn.style.setProperty('font-size',u(27),'important');else nn.style.removeProperty('font-size')}$e('.sb2').textContent=sub;
+  const mb=$e('[data-k="mute"]');mb.classList.toggle('on',muted);mb.querySelector('span').textContent='mute';
+  $e('[data-k="speaker"]').classList.toggle('on',spk);
+  const eb=bar.querySelector('[data-b="end"]');if(eb)eb.disabled=dis;
+}
+/* track end of a call to show "Call Ended" */
+let wasIn=false;
+setInterval(()=>{
+  const live=!!(S.active||S.out);
+  if(wasIn&&!live&&!S.ring){endedAt=Date.now();endTxt='Call Ended'}
+  wasIn=live;
+  try{render()}catch(e){}
+},250);
+el.addEventListener('click',e=>{
+  const b=e.target.closest('[data-b],[data-k],[data-d]');if(!b)return;
+  if(b.dataset.b==='answer'){acceptRing();return}
+  if(b.dataset.b==='decline'){rejectRing();return}
+  if(b.dataset.b==='end'){if(S.out)cancelOut();else if(S.active)endCall(true);else{pend=null;hide()}return}
+  if(b.dataset.d){digits+=b.dataset.d;$e('.kpd').textContent=digits;return}
+  const k=b.dataset.k;
+  if(k==='mute'&&S.active)toggleMute();
+  else if(k==='keypad'){kp=true;digits='';$e('.kpd').textContent='';render()}
+  else if(k==='hide'){kp=false;render()}
+  else if(k==='speaker'){spk=!spk;render()}
+});
+/* the old Skype-styled alert and the plain Phone overlay are replaced */
+showAlert=function(){};
+phoneCallUI=function(){};
+const _dial=window.skypeDial;
+window.skypeDial=function(raw){const n=normNum(raw);if(!n)return false;pend={name:nameOf(n),t:Date.now()};endedAt=0;sig='';startCall(n);render();return true};
+
+/* ---- message notification: lock screen card or top banner (iOS 5) ---- */
+const bn=document.createElement('div');bn.id='iosbn';scr.appendChild(bn);
+let bt=0;
+const lockEl=()=>document.getElementById('lock');
+const isLocked=()=>{const l=lockEl();return !!(l&&l.classList.contains('on'))};
+function clearLockNote(){const l=lockEl();if(!l)return;l.querySelectorAll('.ln').forEach(x=>x.remove());const em=l.querySelector('.trk em');if(em&&em.dataset.o){em.textContent=em.dataset.o;delete em.dataset.o}}
+new MutationObserver(()=>{if(!isLocked())clearLockNote()}).observe(lockEl()||document.body,{attributes:true,attributeFilter:['class']});
+const esc2=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+window.iosNotify=function(n,text){
+  const name=nameOf(n),html='<img alt="" src="'+LOGO_SRC+'"><div><b>'+esc2(name)+'</b><span>'+esc2(text)+'</span></div>';
+  if(isLocked()){
+    const l=lockEl(),t=l.querySelector('.t');if(!t)return;
+    const c=document.createElement('div');c.className='ln';c.innerHTML=html;t.insertAdjacentElement('afterend',c);
+    const em=l.querySelector('.trk em');if(em){if(!em.dataset.o)em.dataset.o=em.textContent;em.textContent='slide to reply'}
+    return;
+  }
+  const root2=document.getElementById('a-Skype');
+  if(root2&&root2.classList.contains('on')&&S.view==='chat'&&S.cur===n)return;
+  bn.innerHTML=html;bn.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bn.classList.remove('on'),4500);
+  bn.onclick=()=>{bn.classList.remove('on');try{openSkype();openChat(n,'chats')}catch(_){}};
+};
+})();
+};
+if(toastEl)__ios();else document.addEventListener('DOMContentLoaded',()=>setTimeout(__ios,0));
 })();
 </script>
 </body></html>
