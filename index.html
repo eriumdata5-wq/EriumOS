@@ -1552,11 +1552,8 @@ $('#lcd').appendChild(d)}
 window.iosRing=(n,m,sz)=>box(m,'OK',[snd(n,true)],sz);
 window.iosCall=num=>{
  if(SW.air){box('Airplane Mode is on','End',[snd('ct-congestion',false,0),snd('ct-congestion',false,.6),snd('ct-congestion',false,1.2)]);return}
- const s=String(num).replace(/[^\d+*#]/g,'');let tel=s;
- if(s[0]!=='+'){if(/^994\d{9}$/.test(s))tel='+'+s;else if(/^0\d{9}$/.test(s))tel='+994'+s.slice(1)}
- box('Calling '+tel+'…','End',[snd('ct-call-waiting')]);
- const href='tel:'+tel.replace(/#/g,'%23');
- try{const l=document.createElement('a');l.href=href;l.target='_top';l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),800)}catch(e){location.href=href}
+ if(window.skypeDial&&window.skypeDial(num))return;
+ box('Bu nömrə P2P şəbəkədə yoxdur. Nömrə +994 52/53/54/56/57 ilə başlamalıdır.','OK',[]);
 };
 /* v92: çarx səsi (scrollerClick) götürüldü */
 let tone;try{tone=localStorage.getItem('ios5tone')}catch(e){}window.TONE=tone||'Marimba';
@@ -6407,6 +6404,40 @@ function init(){
   setRegStatus('Assigning your phone number…');
   refreshSettings();
 }
+/* ---- Phone app call screen (same P2P engine, Skype app stays closed) ---- */
+let phOv=null,phT=null;
+function phoneCallUI(){
+  const ph=document.getElementById('a-Phone');if(!ph)return;
+  if(phOv)phOv.remove();clearInterval(phT);
+  const U='var(--u,1)';
+  phOv=document.createElement('div');
+  phOv.style.cssText='position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(36*'+U+') 0 calc(28*'+U+');background:linear-gradient(#3b4c6b,#101a2e);color:#fff;font-family:Helvetica,Arial,sans-serif;text-align:center';
+  phOv.innerHTML='<div style="width:100%"><div id="pco-n" style="font-size:calc(34*'+U+');font-weight:bold;padding:0 10px"></div><div id="pco-d" style="font-size:calc(18*'+U+');opacity:.7;margin-top:6px"></div><div id="pco-s" style="font-size:calc(22*'+U+');margin-top:calc(14*'+U+')"></div></div>'+
+   '<div style="width:86%;display:flex;flex-direction:column;gap:calc(14*'+U+')"><button id="pco-m" style="height:calc(54*'+U+');border-radius:10px;border:1px solid #556;background:linear-gradient(#6a7690,#2c364c);color:#fff;font:bold calc(20*'+U+') Helvetica">Mute</button><button id="pco-e" style="height:calc(58*'+U+');border-radius:10px;border:1px solid #600;background:linear-gradient(#f26b5e,#b3140a);color:#fff;font:bold calc(22*'+U+') Helvetica">End Call</button></div>';
+  ph.appendChild(phOv);
+  const $o=s=>phOv.querySelector(s);
+  $o('#pco-m').onclick=()=>{const m=q('#sk-mute');if(m)m.click()};
+  $o('#pco-e').onclick=()=>{const e=q('#sk-end');if(S.active||S.out){if(e)e.click()}else{closeOv()}};
+  const t0=Date.now();let seen=false,failAt=0;
+  const closeOv=()=>{clearInterval(phT);phT=null;if(phOv){phOv.remove();phOv=null}};
+  const tick=()=>{
+    if(!phOv)return;
+    const a=S.active||S.out;
+    if(a){seen=true;$o('#pco-n').textContent=a.name;$o('#pco-d').textContent=fmt(a.num);
+      $o('#pco-s').textContent=(S.active&&S.active.start)?mmss(Math.floor((Date.now()-S.active.start)/1000)):'Calling… waiting for answer';
+      const mu=!!(S.active&&S.active.muted);$o('#pco-m').textContent=mu?'Unmute':'Mute';$o('#pco-m').style.opacity=S.active?1:.4;
+      $o('#pco-e').textContent=S.out?'Cancel Call':'End Call';return}
+    if(seen){$o('#pco-s').textContent='Call ended';if(!failAt)failAt=Date.now();if(Date.now()-failAt>1200)closeOv();return}
+    const tx=toastEl&&toastEl.classList.contains('on')?toastEl.textContent:'';
+    if(tx){$o('#pco-s').textContent=tx;if(!failAt)failAt=Date.now();if(Date.now()-failAt>2500)closeOv();return}
+    $o('#pco-s').textContent='Connecting…';
+    if(Date.now()-t0>15000)closeOv();
+  };
+  tick();phT=setInterval(tick,400);
+}
+window.skypeDial=function(raw){const n=normNum(raw);if(!n)return false;phoneCallUI();startCall(n);return true};
+(function(){const st=document.createElement('style');st.textContent='#dsp:empty::before{content:attr(data-me);font-size:calc(17*var(--u,1));opacity:.65}';document.head.appendChild(st);
+setInterval(()=>{const d=document.getElementById('dsp');if(d&&S.me)d.dataset.me='Sənin nömrən: '+fmt(S.me.num)},1500)})();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
